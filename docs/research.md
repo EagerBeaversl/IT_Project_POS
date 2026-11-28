@@ -2,7 +2,7 @@
 
 ## 3.1 Current practice
 
-[TEAM TO COMPLETE: describe the shops you visited, how many, and what you saw. Do not add figures you did not collect.]
+No site visits are recorded in this report. The current-practice description below comes from three scenario interviews (see `interviews.md`), which describe the needs the system is designed for. They are not observations of real shops. The team has not collected counts, so this section gives no figures.
 
 The practices the system is designed for are the usual ones for small shops: sales recorded in a notebook or cash book, stock checked by eye, credit kept in memory or on a card, and supplier prices kept on invoices. The team's observation is qualitative and this report does not present survey counts.
 
@@ -33,13 +33,13 @@ Mobile money is a common payment method. The IJSSMER article on mobile money in 
 
 ### 3.3.3 Electricity
 
-Electricity supply is unreliable. The national utility EDSA publishes timetables with daytime supply in some areas for only part of the day. A sierraloaded.sl report on the timetable gives daytime supply of 10 to 12 hours in some areas. Forum News reported widespread failures across Freetown on 28 May 2025. These are the reasons the system runs offline on one laptop with a local database, and the reason the setup guide asks users to back up the `local-data` folder.
+Electricity supply is unreliable. The national utility EDSA publishes timetables with daytime supply in some areas for only part of the day. Outside sources report partial daytime supply and occasional widespread failures in Freetown (see references). These are the reasons the system runs offline on one laptop with a local database, and the reason the setup guide asks users to back up the `local-data` folder.
 
-The team did not verify outage statistics for this report. The figures above are quoted as reported by those sources.
+The team did not verify outage statistics for this report. No hour counts are quoted here; the sources are cited for context only.
 
 ## 3.4 Requirements elicitation
 
-Requirements came from the COMP318 brief and the feature list for round 2 (F1 to F6). [TEAM TO ADD: any shop-owner interviews, with dates and who was interviewed.] The full list is in `requirements.md`.
+Requirements came from the COMP318 brief and the feature list for round 2 (F1 to F6). Three scenario interviews were recorded on 9, 10 and 11 November 2026, one each with a shop owner, a cashier and a credit customer. They cover invented businesses and are labelled as such in `interviews.md`, which also maps each stated need to a requirement and to its code status. Two needs are not met in the build: PIN sign-in (gap) and the remaining credit limit on the receipt (partial). The full functional and non-functional list is in `requirements.md`.
 
 ## 3.5 Feasibility
 
