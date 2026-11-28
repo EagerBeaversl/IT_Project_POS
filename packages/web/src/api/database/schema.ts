@@ -269,6 +269,7 @@ export const settings = sqliteTable("settings", {
   storeCode: text("store_code"),
   taxId: text("tax_id"), // Sierra Leone TIN, printed on receipts
   registrationNo: text("registration_no"), // company registration number, printed on receipts
+  logoDataUrl: text("logo_data_url"), // business logo (small PNG/JPEG/WebP data URL), printed on receipts
   currencyLabel: text("currency_label").notNull().default("Le"),
   cashierMaxDiscountPct: integer("cashier_max_discount_pct").notNull().default(10),
   updatedAt: integer("updated_at").notNull(),

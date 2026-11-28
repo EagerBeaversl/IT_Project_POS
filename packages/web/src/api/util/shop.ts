@@ -15,6 +15,7 @@ export const defaultSettings = {
   storeCode: null as string | null,
   taxId: null as string | null,
   registrationNo: null as string | null,
+  logoDataUrl: null as string | null,
   receiptFooter: "Thank you for shopping with us." as string | null,
   currencyLabel: "Le",
   cashierMaxDiscountPct: 10,

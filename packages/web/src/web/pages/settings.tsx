@@ -38,6 +38,8 @@ function SettingsForm({ initial }: { initial: Settings }) {
   const [taxId, setTaxId] = React.useState(initial.taxId ?? "");
   const [registrationNo, setRegistrationNo] = React.useState(initial.registrationNo ?? "");
   const [header, setHeader] = React.useState(initial.receiptHeader ?? "");
+  const [logo, setLogo] = React.useState<string | null>(initial.logoDataUrl ?? null);
+  const [logoError, setLogoError] = React.useState("");
   const [footer, setFooter] = React.useState(initial.receiptFooter ?? "");
   const [currency, setCurrency] = React.useState(initial.currencyLabel);
   const [maxPct, setMaxPct] = React.useState(String(initial.cashierMaxDiscountPct));
@@ -47,7 +49,7 @@ function SettingsForm({ initial }: { initial: Settings }) {
   const dirty =
     email !== (initial.businessEmail ?? "") || website !== (initial.website ?? "") ||
     storeCode !== (initial.storeCode ?? "") || header !== (initial.receiptHeader ?? "") ||
-    taxId !== (initial.taxId ?? "") || registrationNo !== (initial.registrationNo ?? "") ||
+    taxId !== (initial.taxId ?? "") || registrationNo !== (initial.registrationNo ?? "") || logo !== (initial.logoDataUrl ?? null) ||
     shopName !== initial.shopName ||
     address !== (initial.address ?? "") ||
     phone !== (initial.phone ?? "") ||
@@ -65,13 +67,24 @@ function SettingsForm({ initial }: { initial: Settings }) {
         phone: phone.trim() || undefined,
         businessEmail: email.trim() || null, website: website.trim() || null,
         storeCode: storeCode.trim() || null, receiptHeader: header.trim() || null,
-        taxId: taxId.trim() || null, registrationNo: registrationNo.trim() || null,
+        taxId: taxId.trim() || null, registrationNo: registrationNo.trim() || null, logoDataUrl: logo,
         receiptFooter: footer.trim() || undefined,
         currencyLabel: currency.trim(),
         cashierMaxDiscountPct: pct,
       },
       { onSuccess: () => setSaved(true) },
     );
+  }
+
+  function pickLogo(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) { setLogoError("Use a PNG, JPEG or WebP image."); return; }
+    if (file.size > 300_000) { setLogoError("Logo must be under 300 KB. Resize it and try again."); return; }
+    const reader = new FileReader();
+    reader.onload = () => { setLogo(String(reader.result)); setLogoError(""); setSaved(false); };
+    reader.readAsDataURL(file);
   }
 
   const now = React.useMemo(() => Date.now(), []);
@@ -97,6 +110,19 @@ function SettingsForm({ initial }: { initial: Settings }) {
             <Field label="Business website"><input aria-label="Business website" className={inputClass} type="url" placeholder="https://example.com" maxLength={120} value={website} onChange={(e) => setWebsite(e.target.value)} /></Field>
             <Field label="Store code" hint="Optional branch label, e.g. FT-01."><input aria-label="Store code" className={inputClass} maxLength={16} pattern="[A-Za-z0-9\-]+" value={storeCode} onChange={(e) => setStoreCode(e.target.value.toUpperCase())} /></Field>
             <Field label="TIN" hint="Tax identification number. Printed on every receipt."><input aria-label="TIN" className={inputClass} maxLength={30} value={taxId} onChange={(e) => setTaxId(e.target.value)} /></Field>
+            <Field label="Business logo" hint="PNG, JPEG or WebP, under 300 KB. Printed at the top of every receipt.">
+              <div className="flex items-center gap-4">
+                {logo ? <img src={logo} alt="Current logo" className="size-16 rounded-md border border-border-soft bg-white object-contain p-1" /> : <div className="grid size-16 place-items-center rounded-md border border-dashed border-border text-xs text-muted-foreground">No logo</div>}
+                <div className="flex flex-wrap gap-2">
+                  <label className="cursor-pointer rounded-md border border-border px-3 py-2 text-sm hover:bg-muted">
+                    {logo ? "Replace logo" : "Upload logo"}
+                    <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={pickLogo} aria-label="Upload business logo" />
+                  </label>
+                  {logo && <button type="button" className="rounded-md px-3 py-2 text-sm text-muted-foreground hover:text-foreground" onClick={() => { setLogo(null); setSaved(false); }}>Remove</button>}
+                </div>
+              </div>
+              {logoError && <ErrorText error={new Error(logoError)} />}
+            </Field>
             <Field label="Registration number" hint="Business registration number. Printed on every receipt."><input aria-label="Registration number" className={inputClass} maxLength={30} value={registrationNo} onChange={(e) => setRegistrationNo(e.target.value)} /></Field>
             <Field label="Receipt header"><input aria-label="Receipt header" className={inputClass} maxLength={120} value={header} onChange={(e) => setHeader(e.target.value)} /></Field>
             <div className="col-span-2">

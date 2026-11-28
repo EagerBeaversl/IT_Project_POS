@@ -22,7 +22,7 @@ export type ReceiptSale = {
  * A receipt as the customer sees it. Wrapped in .fp-print so that window.print()
  * prints only this block (see @media print in styles.css).
  */
-export type ReceiptShop = { shopName: string; address?: string | null; phone?: string | null; receiptFooter?: string | null; receiptHeader?: string | null; businessEmail?: string | null; website?: string | null; storeCode?: string | null; taxId?: string | null; registrationNo?: string | null; currencyLabel?: string | null };
+export type ReceiptShop = { shopName: string; address?: string | null; phone?: string | null; receiptFooter?: string | null; receiptHeader?: string | null; businessEmail?: string | null; website?: string | null; storeCode?: string | null; taxId?: string | null; registrationNo?: string | null; logoDataUrl?: string | null; currencyLabel?: string | null };
 
 export function ReceiptView({ sale, className, preview }: { sale: ReceiptSale; className?: string; preview?: ReceiptShop }) {
   const settings = useSettings();
@@ -34,6 +34,7 @@ export function ReceiptView({ sale, className, preview }: { sale: ReceiptSale; c
   return (
     <div className={cn("fp-print rounded-xl border border-border-soft bg-surface p-6 text-sm", className)} aria-label={`Receipt ${sale.receiptNo}`}>
       <div className="border-b border-dashed border-border pb-4 text-center">
+        {s?.logoDataUrl && <img src={s.logoDataUrl} alt="" className="mx-auto mb-2 max-h-16 max-w-[160px] object-contain" />}
         <p className="text-[17px] font-extrabold tracking-tight">{s?.shopName ?? "FreetownPOS"}</p>
         {s?.receiptHeader && <p className="break-words text-xs font-semibold">{s.receiptHeader}</p>}
         {s?.storeCode && <p className="text-xs text-muted-foreground">Store {s.storeCode}</p>}
