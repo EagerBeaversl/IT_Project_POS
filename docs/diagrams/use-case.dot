@@ -1,0 +1,43 @@
+digraph UC {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=12, pad=0.3, nodesep=0.25, ranksep=1.2, label="FreetownPOS use case diagram", labelloc=t];
+  node [fontname="Helvetica", fontsize=11];
+  edge [arrowhead=none, color="#555555"];
+
+  Cashier [shape=box, style="rounded,filled", fillcolor="#EEF7D6", label="Cashier\n(actor)"];
+  Owner [shape=box, style="rounded,filled", fillcolor="#D6EEF7", label="Owner / Admin\n(actor)"];
+  Customer [shape=box, style="rounded,filled", fillcolor="#F5F5F5", label="Customer\n(external)"];
+  Supplier [shape=box, style="rounded,filled", fillcolor="#F5F5F5", label="Supplier\n(external)"];
+
+  subgraph cluster_sys {
+    label="FreetownPOS"; style="rounded"; color="#333333"; fontsize=13;
+    UC1  [shape=ellipse, label="Log in / log out"];
+    UC2  [shape=ellipse, label="Ring up sale\n(scan or search)"];
+    UC3  [shape=ellipse, label="Apply line or sale discount"];
+    UC4  [shape=ellipse, label="Take payment\n(cash, mobile money, tab)"];
+    UC5  [shape=ellipse, label="Print receipt"];
+    UC6  [shape=ellipse, label="Search and filter sales history"];
+    UC7  [shape=ellipse, label="Record customer repayment"];
+    UC8  [shape=ellipse, label="Close shift cash-up"];
+    UC9  [shape=ellipse, label="Record till expense"];
+    UC10 [shape=ellipse, label="Manage products and prices"];
+    UC11 [shape=ellipse, label="Manage staff accounts"];
+    UC12 [shape=ellipse, label="Manage customers and credit limits"];
+    UC13 [shape=ellipse, label="Manage suppliers"];
+    UC14 [shape=ellipse, label="Raise, receive or cancel purchase orders"];
+    UC15 [shape=ellipse, label="View low-stock alerts"];
+    UC16 [shape=ellipse, label="Run stocktake and post variances"];
+    UC17 [shape=ellipse, label="View supplier price history"];
+    UC18 [shape=ellipse, label="View daily and monthly P&L"];
+    UC19 [shape=ellipse, label="Export sales to CSV"];
+    UC20 [shape=ellipse, label="Configure receipt header, TIN, registration no."];
+    UC21 [shape=ellipse, label="Review audit log"];
+  }
+
+  Cashier -> {UC1 UC2 UC4 UC5 UC6 UC8 UC9 UC15};
+  Owner -> {UC1 UC6 UC8 UC10 UC11 UC12 UC13 UC14 UC15 UC16 UC17 UC18 UC19 UC20 UC21};
+  Customer -> {UC4 UC7};
+  Supplier -> UC14;
+  UC2 -> UC3 [style=dashed, label="<<extend>>", fontsize=9, fontcolor="#555555", dir=forward, arrowhead=vee];
+  UC2 -> UC4 [style=dashed, label="<<include>>", fontsize=9, fontcolor="#555555", dir=forward, arrowhead=vee];
+  UC4 -> UC5 [style=dashed, label="<<extend>>", fontsize=9, fontcolor="#555555", dir=forward, arrowhead=vee];
+}

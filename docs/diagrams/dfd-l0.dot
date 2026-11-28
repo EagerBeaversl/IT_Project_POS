@@ -1,0 +1,21 @@
+digraph L0 {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=12, pad=0.3, nodesep=0.5, ranksep=1.4, label="DFD Level 0 - context diagram", labelloc=t];
+  node [fontname="Helvetica", fontsize=11];
+  edge [fontname="Helvetica", fontsize=9, color="#444444"];
+
+  Cashier [shape=box, style=filled, fillcolor="#EEF7D6", label="Cashier"];
+  Owner [shape=box, style=filled, fillcolor="#D6EEF7", label="Owner / Admin"];
+  Customer [shape=box, style=filled, fillcolor="#F5F5F5", label="Customer"];
+  Supplier [shape=box, style=filled, fillcolor="#F5F5F5", label="Supplier"];
+
+  P0 [shape=circle, style=filled, fillcolor="#FFFFFF", penwidth=2, width=2.1, fixedsize=true, label="0\nFreetownPOS\n(offline point\nof sale and stock\ncontrol system)"];
+
+  Cashier -> P0 [label="sale items, payment method,\ntendered cash, login"];
+  P0 -> Cashier [label="receipt, stock alerts,\nshift cash-up result"];
+  Owner -> P0 [label="products, prices, staff,\nsettings, PO, stocktake,\nexpenses"];
+  P0 -> Owner [label="reports, P&L, CSV export,\naudit log, alerts"];
+  Customer -> P0 [label="credit purchase,\ncash or mobile repayment"];
+  P0 -> Customer [label="receipt, tab statement"];
+  P0 -> Supplier [label="purchase order"];
+  Supplier -> P0 [label="goods received\n(delivery note)"];
+}

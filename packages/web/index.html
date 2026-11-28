@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<link rel="icon" href="/freetownpos.svg" type="image/svg+xml" />
+		<meta name="description" content="FreetownPOS: point of sale, stock control and cash-up for small shops in Freetown." />
+		<script>
+			(function () {
+				try {
+					var p = localStorage.getItem("freetownpos.theme");
+					var dark = p !== "light" && (p !== "system" || window.matchMedia("(prefers-color-scheme: dark)").matches);
+					if (dark) document.documentElement.classList.add("dark");
+				} catch (e) {}
+			})();
+		</script>
+		<title>FreetownPOS</title>
+	</head>
+	<body>
+		<div id="root"></div>
+		<script type="module" src="/src/web/main.tsx"></script>
+	</body>
+</html>

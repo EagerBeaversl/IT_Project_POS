@@ -1,0 +1,208 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/archivo";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: "Archivo Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--foreground);
+  --color-primary: var(--accent);
+  --color-primary-foreground: var(--accent-foreground);
+  --color-secondary: var(--sunken);
+  --color-secondary-foreground: var(--foreground);
+  --color-muted: var(--sunken);
+  --color-muted-foreground: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--danger);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-border-soft: var(--border-soft);
+  --color-input: var(--border);
+  --color-ring: var(--ring);
+}
+
+/* Light. Same hierarchy as dark, pure white page, black ink, the same lime accent. */
+:root {
+  color-scheme: light;
+  --background: #ffffff;
+  --surface: #f2f2ee;
+  --surface-raised: #ffffff;
+  --sunken: #e6e6e0;
+  --foreground: #0a0a0a;
+  --muted: #4d4d4d;
+  --border: #0a0a0a;
+  --border-soft: #cfcfc8;
+  --accent: #c6f432;
+  --accent-foreground: #0a0a0a;
+  --accent-soft: #c6f43238;
+  --ring: #0a0a0a;
+  --success: #166534;
+  --success-soft: #1665341f;
+  --warning: #92400e;
+  --warning-soft: #b453091f;
+  --danger: #b91c1c;
+  --danger-soft: #b91c1c1a;
+  --shadow-card: none;
+  --shadow-float: 6px 6px 0 0 #0a0a0a;
+}
+
+/* Dark. The default. Near-black, white ink, one lime accent. */
+.dark {
+  color-scheme: dark;
+  --background: #000000;
+  --surface: #121212;
+  --surface-raised: #1c1c1c;
+  --sunken: #0a0a0a;
+  --foreground: #ffffff;
+  --muted: #b3b3b3;
+  --border: #3a3a3a;
+  --border-soft: #242424;
+  --accent: #c6f432;
+  --accent-foreground: #0a0a0a;
+  --accent-soft: #c6f43229;
+  --ring: #c6f432;
+  --success: #4ade80;
+  --success-soft: #4ade8026;
+  --warning: #fbbf24;
+  --warning-soft: #fbbf2426;
+  --danger: #ff6b6b;
+  --danger-soft: #ff6b6b26;
+  --shadow-card: none;
+  --shadow-float: 0 0 0 1px #3a3a3a, 0 16px 40px #000000;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  ::selection {
+    background: var(--accent-soft);
+  }
+  h1, h2, h3 {
+    letter-spacing: -0.02em;
+    font-weight: 800;
+  }
+  table {
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+}
+
+/* Motion: one page-load reveal, staggered by child index. */
+@keyframes fp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fp-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes fp-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+@keyframes fp-flash {
+  from { background-color: var(--accent-soft); }
+  to { background-color: transparent; }
+}
+
+.fp-reveal > * {
+  animation: fp-rise 240ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.fp-reveal > *:nth-child(2) { animation-delay: 40ms; }
+.fp-reveal > *:nth-child(3) { animation-delay: 80ms; }
+.fp-reveal > *:nth-child(4) { animation-delay: 120ms; }
+.fp-reveal > *:nth-child(5) { animation-delay: 160ms; }
+.fp-reveal > *:nth-child(n + 6) { animation-delay: 200ms; }
+
+.fp-skeleton {
+  background: linear-gradient(90deg, var(--sunken) 25%, var(--surface-raised) 50%, var(--sunken) 75%);
+  background-size: 200% 100%;
+  animation: fp-shimmer 1.4s linear infinite;
+  border-radius: 6px;
+}
+
+.fp-flash {
+  animation: fp-flash 180ms ease-out;
+}
+
+.fp-pressable {
+  transition: transform 80ms ease-out, background-color 120ms, border-color 120ms, color 120ms, opacity 120ms;
+}
+.fp-pressable:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fp-reveal > *,
+  .fp-skeleton,
+  .fp-flash {
+    animation: none !important;
+  }
+  .fp-pressable:active:not(:disabled) {
+    transform: none;
+  }
+  * {
+    transition-duration: 0ms !important;
+  }
+}
+
+/* Printing: only the receipt (.fp-print) is printed, in black on white, at till-roll width. */
+@media print {
+  @page {
+    margin: 6mm;
+  }
+  body * {
+    visibility: hidden !important;
+  }
+  .fp-print,
+  .fp-print * {
+    visibility: visible !important;
+    color: #000 !important;
+    background: transparent !important;
+    border-color: #000 !important;
+  }
+  .fp-print {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 76mm;
+    padding: 0 !important;
+    border: 0 !important;
+    font-size: 12px;
+  }
+}
