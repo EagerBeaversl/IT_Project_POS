@@ -1,0 +1,69 @@
+digraph L1 {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=12, pad=0.3, nodesep=0.35, ranksep=0.9, label="DFD Level 1 - FreetownPOS main processes and data stores", labelloc=t, newrank=true];
+  node [fontname="Helvetica", fontsize=10];
+  edge [fontname="Helvetica", fontsize=8, color="#444444"];
+
+  Cashier [shape=box, style=filled, fillcolor="#EEF7D6", label="Cashier"];
+  Owner [shape=box, style=filled, fillcolor="#D6EEF7", label="Owner / Admin"];
+  Customer [shape=box, style=filled, fillcolor="#F5F5F5", label="Customer"];
+  Supplier [shape=box, style=filled, fillcolor="#F5F5F5", label="Supplier"];
+
+  P1 [shape=circle, width=1.25, fixedsize=true, label="1.0\nAccess\ncontrol"];
+  P2 [shape=circle, width=1.25, fixedsize=true, label="2.0\nCatalogue\nand prices"];
+  P3 [shape=circle, width=1.25, fixedsize=true, label="3.0\nPoint of\nsale"];
+  P4 [shape=circle, width=1.25, fixedsize=true, label="4.0\nCustomer\ncredit"];
+  P5 [shape=circle, width=1.25, fixedsize=true, label="5.0\nStock\ncontrol"];
+  P6 [shape=circle, width=1.25, fixedsize=true, label="6.0\nPurchasing\nand suppliers"];
+  P7 [shape=circle, width=1.25, fixedsize=true, label="7.0\nCash-up\nand expenses"];
+  P8 [shape=circle, width=1.25, fixedsize=true, label="8.0\nReports\nand export"];
+
+  D1 [shape=box, style=filled, fillcolor="#F0F0F0", label="D1 users, sessions"];
+  D2 [shape=box, style=filled, fillcolor="#F0F0F0", label="D2 products, product_photos"];
+  D3 [shape=box, style=filled, fillcolor="#F0F0F0", label="D3 stock_movements"];
+  D4 [shape=box, style=filled, fillcolor="#F0F0F0", label="D4 sales, sale_items"];
+  D5 [shape=box, style=filled, fillcolor="#F0F0F0", label="D5 customers, customer_ledger"];
+  D6 [shape=box, style=filled, fillcolor="#F0F0F0", label="D6 suppliers, purchase_orders,\npurchase_order_items"];
+  D7 [shape=box, style=filled, fillcolor="#F0F0F0", label="D7 cash_ups, expenses"];
+  D8 [shape=box, style=filled, fillcolor="#F0F0F0", label="D8 settings, audit_log"];
+
+  Owner -> P1 [label="login, staff changes"];
+  Cashier -> P1 [label="login"];
+  P1 -> D1 [label="session token,\nuser record"];
+  D1 -> P1 [label="role check"];
+  P1 -> D8 [label="audit entry", style=dashed];
+
+  Owner -> P2 [label="product, price, reorder level"];
+  P2 -> D2 [label="product, photo"];
+  D2 -> P3 [label="sellable items"];
+  D8 -> P2 [label="shop details, TIN,\nreg. no.", style=dashed];
+
+  Cashier -> P3 [label="scan or search, qty,\ndiscount, payment"];
+  P3 -> D4 [label="sale and items\n(cost snapshot)"];
+  P3 -> D3 [label="sale stock out"];
+  P3 -> P4 [label="tab sale"];
+  P3 -> Cashier [label="receipt"];
+  P4 -> D5 [label="charge / payment"];
+  Customer -> P4 [label="repayment"];
+  D5 -> P4 [label="balance, limit"];
+  P4 -> Customer [label="statement"];
+
+  D3 -> P5 [label="stock levels"];
+  P5 -> Owner [label="low-stock alerts"];
+  Owner -> P5 [label="adjustment,\nstocktake count"];
+  P5 -> D3 [label="adjust, count"];
+
+  Owner -> P6 [label="PO, receive, cancel"];
+  P6 -> D6 [label="purchase order"];
+  P6 -> D3 [label="stock in on receipt"];
+  Supplier -> P6 [label="delivery"];
+  D6 -> P6 [label="price history"];
+
+  Cashier -> P7 [label="cash-up count, till expense"];
+  P7 -> D7 [label="cash-up, expense"];
+  D4 -> P7 [label="cash sales"];
+
+  D4 -> P8 [label="sales"];
+  D7 -> P8 [label="expenses"];
+  D6 -> P8 [label="purchases"];
+  P8 -> Owner [label="P&L, CSV, reports"];
+}

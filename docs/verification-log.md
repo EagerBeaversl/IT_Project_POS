@@ -14,7 +14,7 @@ Each claim below was checked by reading the code on 28 November 2026. The file a
 | V8 | Receipt prints shop details from Settings | `receipt.tsx`; `settings.ts` (commit `ceb4362`) | Verified |
 | V9 | Receipt on credit sale shows amount added to tab | `receipt.tsx` line 97: "Added to tab" | Verified |
 | V10 | Receipt shows remaining credit limit | Not present in `receipt.tsx` | **Not supported. Not claimed.** |
-| V11 | Sign-in with PIN | `routes/auth.ts`: username and password only | **Not supported. Not claimed.** |
+| V11 | Sign-in with a 4-digit PIN; wrong PIN refused; 5 wrong attempts lock the username for 15 minutes | `routes/auth.ts` (`PIN_RULE`, `failedLogins`, `TOO_MANY_REQUESTS`); `pages/login.tsx`; tested by `docs/qa/auth_flow.py` (8 checks) and `docs/qa/staff_flow.py` (6 checks), Playwright on Chrome | Verified. Throttle is per username, in memory; 4 digits is a weak PIN (brute force across usernames is not blocked). |
 | V12 | Sign-in with username and password; passwords hashed | `auth.ts` line 42 uses `verifyPassword`; `util/password.ts` | Verified |
 | V13 | Session tokens stored as issued (not hashed) | `auth.ts` lines 44–45 store the raw random token | Verified. Stated as a known gap in `requirements.md`. |
 | V14 | Mobile money recorded as one generic method | `sales.ts` payment enum: cash, mobile_money, credit | Verified. No operator API. |

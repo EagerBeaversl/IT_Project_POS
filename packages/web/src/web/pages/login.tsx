@@ -1,10 +1,20 @@
 import * as React from "react";
-import { ArrowRight } from "lucide-react";
 import { Link, Redirect } from "wouter";
 import { useLogin, useMe, useSetupOwner, useSetupStatus } from "../queries/auth";
-import { Button, Field, inputClass, ErrorText, Spinner, Skeleton } from "../components/ui/kit";
-import { ThemeToggleCompact } from "../components/theme-toggle";
+import { ErrorText, Spinner, Skeleton } from "../components/ui/kit";
 import { getToken } from "../lib/session";
+
+// Sign-in follows the approved FreetownPOS sign-in design: dark two-panel layout,
+// "SELL. COUNT. KNOW." headline, product tiles, username and 4-digit PIN, OPEN TILL.
+const TILES = ["tile-1", "tile-2", "tile-3", "tile-4", "tile-5", "tile-6", "tile-7", "tile-8"];
+
+const fieldClass =
+  "h-12 w-full rounded-md border border-[#222831] bg-[#0B0D12] px-4 text-[15px] text-[#F3F5F9] " +
+  "placeholder:text-[#5B6370] outline-none transition-colors focus:border-[#c6f432]";
+const labelClass = "text-[11px] font-semibold uppercase tracking-[0.12em] text-[#9AA3AF]";
+const buttonClass =
+  "mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-md bg-[#c6f432] text-[14px] " +
+  "font-bold uppercase tracking-[0.08em] text-black transition-opacity hover:opacity-90 disabled:opacity-40";
 
 export default function LoginPage() {
   const me = useMe();
@@ -14,38 +24,47 @@ export default function LoginPage() {
   if (getToken() && me.data) return <Redirect to="/sales" />;
 
   return (
-    <Shell>
+    <Frame>
       {status.isLoading ? (
-        <div className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-6">
-          <Skeleton className="h-10" />
-          <Skeleton className="h-10" />
-          <Skeleton className="h-10" />
+        <div className="flex flex-col gap-4">
+          <Skeleton className="h-12" />
+          <Skeleton className="h-12" />
+          <Skeleton className="h-12" />
         </div>
       ) : status.data?.needsSetup ? (
         <SetupForm />
       ) : (
         <SignInForm />
       )}
-    </Shell>
+    </Frame>
   );
 }
 
-function Shell({ children }: { children: React.ReactNode }) {
+function Frame({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <div className="flex items-center justify-between p-5">
-        <Link to="/" className="text-sm font-bold underline underline-offset-4">About FreetownPOS</Link>
-        <ThemeToggleCompact />
-      </div>
-      <div className="fp-reveal flex flex-1 items-center justify-center px-6 pb-16">
-        <div className="w-full max-w-[380px]">
-          <div className="mb-8 flex flex-col items-center text-center">
-            <div className="mb-4 grid size-11 place-items-center rounded-xl bg-accent text-base font-bold text-accent-foreground">F</div>
-            <h1 className="text-[22px] font-bold tracking-[-0.02em]">FreetownPOS</h1>
-          </div>
-          {children}
+    <div className="grid min-h-screen grid-cols-1 bg-[#05070B] text-[#F3F5F9] lg:grid-cols-[1.2fr_1fr]">
+      <aside className="flex flex-col justify-between gap-10 p-8 lg:p-12">
+        <div className="flex items-center justify-between">
+          <span className="text-[13px] font-bold uppercase tracking-[0.32em] text-[#c6f432]">FreetownPOS</span>
+          <Link to="/" className="text-[12px] text-[#9AA3AF] underline underline-offset-4 hover:text-[#F3F5F9]">About</Link>
         </div>
-      </div>
+        <div className="flex flex-col gap-6">
+          <h1 className="text-[56px] font-black leading-[0.95] tracking-[-0.02em] lg:text-[72px]">
+            SELL.<br />COUNT.<br /><span className="text-[#c6f432]">KNOW.</span>
+          </h1>
+          <p className="max-w-[420px] text-[15px] leading-relaxed text-[#A7AEB8]">
+            Point of sale and stock control built for Sierra Leonean shops. Works offline, in Leones.
+          </p>
+        </div>
+        <div className="grid max-w-[480px] grid-cols-4 gap-2" aria-hidden="true">
+          {TILES.map((t) => (
+            <img key={t} src={`/images/login/${t}.png`} alt="" className="aspect-square w-full rounded-md object-cover" />
+          ))}
+        </div>
+      </aside>
+      <main className="fp-reveal flex items-center justify-center bg-[#0B0D12] px-6 py-12 lg:border-l lg:border-[#161a21]">
+        <div className="w-full max-w-[360px]">{children}</div>
+      </main>
     </div>
   );
 }
@@ -53,46 +72,86 @@ function Shell({ children }: { children: React.ReactNode }) {
 function SignInForm() {
   const login = useLogin();
   const [username, setUsername] = React.useState("");
+  const [pin, setPin] = React.useState("");
   const [password, setPassword] = React.useState("");
+  const [usePassword, setUsePassword] = React.useState(false);
   const busy = login.isPending;
+  const ready = usePassword ? Boolean(username && password) : Boolean(username && /^\d{4}$/.test(pin));
 
   return (
     <>
-      <p className="mb-5 text-center text-sm text-muted-foreground">Sign in with your account.</p>
+      <h2 className="text-[30px] font-black uppercase tracking-[-0.01em]">Sign in</h2>
+      <p className="mt-1 text-[14px] text-[#9AA3AF]">FreetownPOS Provisions</p>
       <form
-        className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-6 shadow-[var(--shadow-card)]"
+        className="mt-8 flex flex-col gap-5"
         onSubmit={(e) => {
           e.preventDefault();
-          if (busy || !username || !password) return;
-          login.mutate({ username, password });
+          if (busy || !ready) return;
+          login.mutate(usePassword ? { username: username.trim(), password } : { username: username.trim(), pin });
         }}
       >
-        <Field label="Username">
-          <input aria-label="Username" className={inputClass} autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} />
-        </Field>
-        <Field label="Password">
+        <label className="flex flex-col gap-2">
+          <span className={labelClass}>Username</span>
           <input
-            aria-label="Password"
-            className={inputClass}
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            aria-label="Username"
+            placeholder="e.g. owner"
+            className={fieldClass}
+            autoComplete="username"
+            autoCapitalize="none"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
           />
-        </Field>
+        </label>
+        {usePassword ? (
+          <label className="flex flex-col gap-2">
+            <span className={labelClass}>Password</span>
+            <input
+              aria-label="Password"
+              type="password"
+              className={fieldClass}
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </label>
+        ) : (
+          <label className="flex flex-col gap-2">
+            <span className={labelClass}>PIN</span>
+            <input
+              aria-label="PIN"
+              type="password"
+              inputMode="numeric"
+              pattern="[0-9]{4}"
+              maxLength={4}
+              placeholder="4 digits"
+              className={fieldClass}
+              autoComplete="off"
+              value={pin}
+              onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
+            />
+          </label>
+        )}
         <ErrorText error={login.error} />
-        <Button type="submit" size="lg" className="mt-1 w-full" disabled={busy || !username || !password}>
+        <button type="submit" className={buttonClass} disabled={busy || !ready}>
           {busy ? (
             <>
-              <Spinner /> Signing in
+              <Spinner /> Opening
             </>
           ) : (
-            <>
-              Sign in <ArrowRight className="size-4" />
-            </>
+            "Open till"
           )}
-        </Button>
+        </button>
+        <button
+          type="button"
+          className="text-[13px] text-[#9AA3AF] underline underline-offset-4 hover:text-[#F3F5F9]"
+          onClick={() => setUsePassword((v) => !v)}
+        >
+          {usePassword ? "Use PIN instead" : "Use password instead"}
+        </button>
       </form>
+      <p className="mt-8 text-[13px] leading-relaxed text-[#7D8592]">
+        Forgot your PIN? The owner can set a new one on the Staff page.
+      </p>
     </>
   );
 }
@@ -101,64 +160,82 @@ function SetupForm() {
   const setup = useSetupOwner();
   const [fullName, setFullName] = React.useState("");
   const [username, setUsername] = React.useState("");
-  const [password, setPassword] = React.useState("");
+  const [pin, setPin] = React.useState("");
   const [confirm, setConfirm] = React.useState("");
   const busy = setup.isPending;
-  const mismatch = confirm.length > 0 && confirm !== password;
-  const valid = fullName.trim().length >= 2 && username.trim().length >= 3 && password.length >= 8 && password === confirm;
+  const pinOk = /^\d{4}$/.test(pin);
+  const mismatch = confirm.length > 0 && confirm !== pin;
+  const valid = fullName.trim().length >= 2 && username.trim().length >= 3 && pinOk && pin === confirm;
 
   return (
     <>
-      <p className="mb-5 text-center text-sm text-muted-foreground">
-        Create the owner account. You will use it to add cashiers and products.
-      </p>
+      <h2 className="text-[30px] font-black uppercase tracking-[-0.01em]">Set up</h2>
+      <p className="mt-1 text-[14px] text-[#9AA3AF]">Create the owner account. This is the first run, so no default PIN is set.</p>
       <form
-        className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-6 shadow-[var(--shadow-card)]"
+        className="mt-8 flex flex-col gap-5"
         onSubmit={(e) => {
           e.preventDefault();
           if (busy || !valid) return;
-          setup.mutate({ fullName: fullName.trim(), username: username.trim(), password });
+          setup.mutate({ fullName: fullName.trim(), username: username.trim(), pin });
         }}
       >
-        <Field label="Full name">
-          <input aria-label="Full name" className={inputClass} autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} />
-        </Field>
-        <Field label="Username" hint="At least 3 characters. Letters and numbers.">
-          <input aria-label="Username" className={inputClass} autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} />
-        </Field>
-        <Field label="Password" hint="At least 8 characters.">
+        <label className="flex flex-col gap-2">
+          <span className={labelClass}>Owner full name</span>
+          <input aria-label="Full name" className={fieldClass} autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} />
+        </label>
+        <label className="flex flex-col gap-2">
+          <span className={labelClass}>Username</span>
           <input
-            aria-label="Password"
-            className={inputClass}
-            type="password"
-            autoComplete="new-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            aria-label="Username"
+            placeholder="e.g. owner"
+            className={fieldClass}
+            autoComplete="username"
+            autoCapitalize="none"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
           />
-        </Field>
-        <Field label="Confirm password">
+          <span className="text-[12px] text-[#7D8592]">At least 3 characters. Letters and numbers.</span>
+        </label>
+        <label className="flex flex-col gap-2">
+          <span className={labelClass}>PIN</span>
           <input
-            aria-label="Confirm password"
-            className={inputClass}
+            aria-label="PIN"
             type="password"
+            inputMode="numeric"
+            pattern="[0-9]{4}"
+            maxLength={4}
+            placeholder="4 digits"
+            className={fieldClass}
+            autoComplete="new-password"
+            value={pin}
+            onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
+          />
+        </label>
+        <label className="flex flex-col gap-2">
+          <span className={labelClass}>Confirm PIN</span>
+          <input
+            aria-label="Confirm PIN"
+            type="password"
+            inputMode="numeric"
+            pattern="[0-9]{4}"
+            maxLength={4}
+            className={fieldClass}
             autoComplete="new-password"
             value={confirm}
-            onChange={(e) => setConfirm(e.target.value)}
+            onChange={(e) => setConfirm(e.target.value.replace(/\D/g, "").slice(0, 4))}
           />
-        </Field>
-        {mismatch && <p className="text-[13px] text-danger">The passwords do not match.</p>}
+        </label>
+        {mismatch && <p className="text-[13px] text-[#FF7B7B]">The PINs do not match.</p>}
         <ErrorText error={setup.error} />
-        <Button type="submit" size="lg" className="mt-1 w-full" disabled={busy || !valid}>
+        <button type="submit" className={buttonClass} disabled={busy || !valid}>
           {busy ? (
             <>
-              <Spinner /> Creating account
+              <Spinner /> Creating
             </>
           ) : (
-            <>
-              Create owner account <ArrowRight className="size-4" />
-            </>
+            "Create owner and open till"
           )}
-        </Button>
+        </button>
       </form>
     </>
   );

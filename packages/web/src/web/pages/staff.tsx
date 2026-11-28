@@ -13,13 +13,13 @@ export default function StaffPage() {
   const create = useCreateStaff();
   const setActive = useSetStaffActive();
   const showSkeleton = useDelayed(staff.isLoading);
-  const [form, setForm] = React.useState({ username: "", fullName: "", role: "cashier" as "admin" | "cashier", password: "" });
+  const [form, setForm] = React.useState({ username: "", fullName: "", role: "cashier" as "admin" | "cashier", pin: "", password: "" });
 
   const busy = create.isPending || update.isPending || remove.isPending || setActive.isPending;
   const rows = (staff.data ?? []).filter((u) => `${u.fullName} ${u.username} ${u.role}`.toLowerCase().includes(search.trim().toLowerCase()));
   function reset() {
     setEditing(null);
-    setForm({ username: "", fullName: "", role: "cashier", password: "" });
+    setForm({ username: "", fullName: "", role: "cashier", pin: "", password: "" });
     update.reset();
     create.reset();
   }
@@ -66,7 +66,7 @@ export default function StaffPage() {
                       <div className="flex flex-wrap justify-end gap-1">
                       <Button size="sm" variant="ghost" aria-label={`Edit ${u.fullName}`} disabled={busy} onClick={() => {
                         reset(); setEditing(u.id);
-                        setForm({ fullName: u.fullName, username: u.username, role: u.role, password: "" });
+                        setForm({ fullName: u.fullName, username: u.username, role: u.role, pin: "", password: "" });
                       }}>Edit</Button>
                       {u.id !== me.data?.id && <Button
                         size="sm"
@@ -100,8 +100,9 @@ export default function StaffPage() {
             onSubmit={(e) => {
               e.preventDefault();
               if (busy) return;
-              if (editing) update.mutate({ ...form, id: editing, password: form.password || undefined }, { onSuccess: reset });
-              else create.mutate(form, { onSuccess: reset });
+              const payload = { ...form, password: form.password || undefined, pin: form.pin || undefined };
+              if (editing) update.mutate({ ...payload, id: editing }, { onSuccess: reset });
+              else if (payload.pin) create.mutate({ ...payload, pin: payload.pin }, { onSuccess: reset });
             }}
           >
             <Field label="Full name">
@@ -116,8 +117,11 @@ export default function StaffPage() {
                 <option value="admin">Admin (everything)</option>
               </select>
             </Field>
-            {!self && <Field label={editing ? "Reset password (optional)" : "Temporary password"} hint={editing ? "Leave blank to keep their password. Saving signs them out." : "At least 6 characters"}>
-              <input aria-label={editing ? "Reset password" : "Temporary password"} className={inputClass} type="password" autoComplete="new-password" required={!editing} minLength={6} maxLength={128} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+            <Field label={editing ? "New PIN (optional)" : "PIN"} hint={editing ? "Leave blank to keep the current PIN. Four digits." : "Four digits. Used to sign in at the till."}>
+              <input aria-label={editing ? "New PIN" : "PIN"} className={inputClass} inputMode="numeric" pattern="[0-9]{4}" maxLength={4} autoComplete="off" required={!editing} value={form.pin} onChange={(e) => setForm({ ...form, pin: e.target.value.replace(/\D/g, "").slice(0, 4) })} />
+            </Field>
+            {!self && <Field label={editing ? "Reset password (optional)" : "Password (optional)"} hint={editing ? "Leave blank to keep their password. Saving signs them out." : "Only for signing in with a password. At least 6 characters."}>
+              <input aria-label={editing ? "Reset password" : "Password"} className={inputClass} type="password" autoComplete="new-password" minLength={6} maxLength={128} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
             </Field>}
             <ErrorText error={create.error ?? update.error} />
             <Button type="submit" disabled={busy} className={cn("w-full")}>

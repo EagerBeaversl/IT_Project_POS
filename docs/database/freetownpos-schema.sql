@@ -232,6 +232,7 @@ CREATE TABLE `users` (
 	`full_name` text NOT NULL,
 	`role` text NOT NULL,
 	`password_hash` text NOT NULL,
+	`pin_hash` text,
 	`active` integer DEFAULT true NOT NULL,
 	`created_at` integer NOT NULL
 );

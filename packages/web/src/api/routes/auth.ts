@@ -31,16 +31,44 @@ async function ensureAdmin(tx: Tx, actorId: string) {
   if (!actor?.active || actor.role !== "admin") throw new ORPCError("FORBIDDEN", { message: "Admins only" });
 }
 
+const PIN_RULE = z.string().regex(/^\d{4}$/, "PIN must be exactly 4 digits");
+
+// A 4-digit PIN has only 10,000 values, so wrong attempts are throttled per username.
+const MAX_FAILED_LOGINS = 5;
+const LOCK_MS = 15 * 60 * 1000;
+const failedLogins = new Map<string, { fails: number; lockedUntil: number }>();
+
 export const auth = {
+  /** Signs in with username and PIN (the normal sign-in) or, when a password is sent instead, with the password. */
   login: base
-    .input(z.object({ username: z.string().min(1), password: z.string().min(1) }))
+    .input(
+      z
+        .object({
+          username: z.string().min(1),
+          pin: PIN_RULE.optional(),
+          password: z.string().min(1).optional(),
+        })
+        .refine((v) => Boolean(v.pin || v.password), { message: "Enter your PIN" }),
+    )
     .handler(async ({ input }) => {
-      const [user] = await db
-        .select()
-        .from(schema.users)
-        .where(eq(schema.users.username, input.username.trim().toLowerCase()));
-      const ok = user && user.active && (await verifyPassword(input.password, user.passwordHash));
-      if (!user || !ok) throw new ORPCError("UNAUTHORIZED", { message: "Wrong username or password" });
+      const key = input.username.trim().toLowerCase();
+      const state = failedLogins.get(key);
+      if (state && state.lockedUntil > Date.now()) {
+        throw new ORPCError("TOO_MANY_REQUESTS", { message: "Too many wrong attempts. Wait 15 minutes and try again." });
+      }
+      const [user] = await db.select().from(schema.users).where(eq(schema.users.username, key));
+      let ok = false;
+      if (user?.active) {
+        ok = input.pin
+          ? Boolean(user.pinHash) && (await verifyPassword(input.pin, user.pinHash as string))
+          : await verifyPassword(input.password ?? "", user.passwordHash);
+      }
+      if (!user || !ok) {
+        const fails = (state?.fails ?? 0) + 1;
+        failedLogins.set(key, fails >= MAX_FAILED_LOGINS ? { fails: 0, lockedUntil: Date.now() + LOCK_MS } : { fails, lockedUntil: 0 });
+        throw new ORPCError("UNAUTHORIZED", { message: "Wrong username or PIN" });
+      }
+      failedLogins.delete(key);
       const token = randomBytes(32).toString("hex");
       await db.insert(schema.sessions).values({ token, userId: user.id, createdAt: Date.now() });
       return { token, user: publicUser(user) };
@@ -70,7 +98,7 @@ export const auth = {
       z.object({
         fullName: z.string().trim().min(2),
         username: z.string().trim().min(3).max(32),
-        password: z.string().min(8),
+        pin: PIN_RULE,
       }),
     )
     .handler(async ({ input }) => {
@@ -84,7 +112,10 @@ export const auth = {
           username,
           fullName: input.fullName,
           role: "admin",
-          passwordHash: await hashPassword(input.password),
+          // No default password: the owner signs in with the PIN chosen here. A random, unknown
+          // password hash is stored until the owner sets one on the Staff page.
+          passwordHash: await hashPassword(randomBytes(32).toString("hex")),
+          pinHash: await hashPassword(input.pin),
           active: true,
           createdAt: Date.now(),
         })
@@ -105,7 +136,8 @@ export const auth = {
         username: z.string().trim().min(3).max(32).regex(/^\S+$/, "Username cannot contain spaces"),
         fullName: z.string().trim().min(2).max(100),
         role: z.enum(["admin", "cashier"]),
-        password: z.string().min(6),
+        pin: PIN_RULE,
+        password: z.string().min(6).max(128).optional(),
       }),
     )
     .handler(async ({ input, context }) => {
@@ -119,7 +151,8 @@ export const auth = {
           username,
           fullName: input.fullName.trim(),
           role: input.role,
-          passwordHash: await hashPassword(input.password),
+          passwordHash: await hashPassword(input.password ?? randomBytes(32).toString("hex")),
+          pinHash: await hashPassword(input.pin),
           active: true,
           createdAt: Date.now(),
         })
@@ -131,22 +164,25 @@ export const auth = {
   updateUser: adminOnly.input(z.object({
     id: z.string(), username: z.string().trim().min(3).max(32).regex(/^\S+$/, "Username cannot contain spaces"),
     fullName: z.string().trim().min(2).max(100), role: z.enum(["admin", "cashier"]), password: z.string().min(6).max(128).optional(),
+    pin: PIN_RULE.optional(),
   })).handler(async ({ input, context }) => {
-    const { id, fullName, role, password } = input;
+    const { id, fullName, role, password, pin } = input;
     const username = input.username.toLowerCase();
+    // An admin may change their own PIN here, but not their own role or password.
     if (id === context.user.id && (role !== "admin" || password)) {
       throw new ORPCError("BAD_REQUEST", { message: "You cannot change your own role or reset your own password here" });
     }
     const passwordHash = password ? await hashPassword(password) : undefined;
+    const pinHash = pin ? await hashPassword(pin) : undefined;
     return db.transaction(async (tx) => {
       await ensureAdmin(tx, context.user.id);
       const [duplicate] = await tx.select({ id: schema.users.id }).from(schema.users)
         .where(and(eq(schema.users.username, username), ne(schema.users.id, id)));
       if (duplicate) throw new ORPCError("CONFLICT", { message: "Username already exists" });
-      const [row] = await tx.update(schema.users).set({ username, fullName, role, passwordHash }).where(eq(schema.users.id, id)).returning();
+      const [row] = await tx.update(schema.users).set({ username, fullName, role, passwordHash, pinHash }).where(eq(schema.users.id, id)).returning();
       if (!row) throw new ORPCError("NOT_FOUND", { message: "Staff account not found" });
       if (id !== context.user.id) await tx.delete(schema.sessions).where(eq(schema.sessions.userId, id));
-      await audit(context.user, "staff", "update", `Updated ${fullName} (${username}) — ${role}${password ? "; password reset" : ""}`, tx);
+      await audit(context.user, "staff", "update", `Updated ${fullName} (${username}) — ${role}${password ? "; password reset" : ""}${pin ? "; PIN changed" : ""}`, tx);
       return publicUser(row);
     });
   }),
