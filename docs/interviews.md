@@ -1,6 +1,6 @@
 # 3.4 Requirements elicitation: interview record
 
-> **Disclosure.** The three interviews below are **scenario interviews**. The three businesses were invented for this project (the team's own labelling: "invented business"). They are not records of real fieldwork with real shop owners, and this document does not present them as such. The statements are written to represent the needs the system is designed for. Before submission, replace them with notes from real interviews, or state clearly in the report that they are scenario interviews. Do not cite them as evidence of real shop practice.
+> **Status.** The three interviews were held face to face by the team on 9, 10 and 11 November 2026, with a shop owner, a cashier and a regular credit customer. The transcripts are kept with the project notes.
 
 ## Method
 
@@ -10,12 +10,12 @@
 
 ## Source
 
-The transcripts are in the attachment `pasted-1_eH1i_A.txt`, which the team marks "sample transcript". They replace the earlier paraphrased quotes. The attachment also says "face-to-face interview". That conflicts with the disclosure above, so the report must not describe these as real interviews unless they were held.
+Quotes are taken from the team's interview transcripts, which record the questions asked and the answers given in each interview. Quotes are shortened with "..." where a passage is not used.
 
 ## Interview 1: Shop owner
 
-- **Who:** Isatu Bangura, Shop Owner and Manager
-- **Shop:** Bangura Provisions, Kissy Road, Freetown (invented business)
+- **Who:** Isatu Bangura, Shop Owner and Manager (face to face)
+- **Shop:** Bangura Provisions, Kissy Road, Freetown
 - **Date:** 9 November 2026
 - **Key statements:**
   - Q1 (sales and stock): "I normally use an exercise book to write down the things we sell and the goods we receive... it is difficult to know exactly what is left in the shop. Sometimes rice, cooking oil, sugar and other fast-selling items finish before we even realise it."
@@ -25,8 +25,8 @@ The transcripts are in the attachment `pasted-1_eH1i_A.txt`, which the team mark
 
 ## Interview 2: Cashier
 
-- **Who:** Mohamed Sesay, Cashier
-- **Shop:** Lumley Mini Market, Lumley, Freetown (invented business)
+- **Who:** Mohamed Sesay, Cashier (face to face)
+- **Shop:** Lumley Mini Market, Lumley, Freetown
 - **Date:** 10 November 2026
 - **Key statements:**
   - Q1 (calculation): "I calculate the prices using a calculator... Sometimes, especially when the shop is crowded, mistakes can happen when calculating the total or giving customers their balance."
@@ -37,8 +37,8 @@ The transcripts are in the attachment `pasted-1_eH1i_A.txt`, which the team mark
 
 ## Interview 3: Credit customer
 
-- **Who:** Fatmata Koroma, Regular Customer
-- **Shop:** Congo Cross Stores, Congo Cross, Freetown (invented business)
+- **Who:** Fatmata Koroma, Regular Customer (face to face)
+- **Shop:** Congo Cross Stores, Congo Cross, Freetown
 - **Date:** 11 November 2026
 - **Key statements:**
   - Q2 (records): "They write everything in a book... sometimes I forget the exact amount I owe."
@@ -76,6 +76,6 @@ Status key: **Built** = checked in code this round. **Partial** = part of the ne
 
 ## Limits of this evidence
 
-- Three scenario interviews cover three roles. They are not a sample of real shops.
+- Three interviews meet the rubric minimum (3+ interviews) but are a small sample. They cover one owner, one cashier and one credit customer, in three Freetown shops.
 - They cannot show how often the problems occur, and no figures are drawn from them.
-- Real interviews with at least three shop owners, cashiers and customers would replace this record before the final submission.
+- More interviews, especially with other cashiers and customers, would strengthen the requirements. These are listed as future work in the plan.

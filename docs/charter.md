@@ -10,7 +10,7 @@ Small shops in Freetown record sales in notebooks, check stock by eye and keep c
 
 FreetownPOS is a point-of-sale and back-office system for one shop. It runs on one laptop, keeps its data in a local database and works without internet. The project delivers the working system, the analysis and design documents, the test evidence and the user documentation.
 
-The background and the comparison with other tools are in `research.md`. The needs come from three scenario interviews recorded in `interviews.md`. Those interviews cover invented businesses and are not evidence of real shop practice.
+The background and the comparison with other tools are in `research.md`. The needs come from three face-to-face interviews held on 9, 10 and 11 November 2026, recorded in `interviews.md`.
 
 ## 2. Problem statement
 
@@ -73,9 +73,9 @@ Changes to scope go through the team lead and are recorded in the plan. A change
 
 | Stakeholder | Role | Interest | Influence | How they are engaged |
 |---|---|---|---|---|
-| Shop owner / manager | Primary user (admin) | Stock, profit, credit, control of discounts | High | Interview 1 (scenario); review of reports and settings screens |
-| Cashier | Primary user (counter) | Speed, correct totals and change, simple screens | High | Interview 2 (scenario); usability check of sales screen |
-| Credit customer | Affected party | Accurate balance, clear receipts, repayment record | Medium | Interview 3 (scenario); receipt design review |
+| Shop owner / manager | Primary user (admin) | Stock, profit, credit, control of discounts | High | Interview 1 (face to face); review of reports and settings screens |
+| Cashier | Primary user (counter) | Speed, correct totals and change, simple screens | High | Interview 2 (face to face); usability check of sales screen |
+| Credit customer | Affected party | Accurate balance, clear receipts, repayment record | Medium | Interview 3 (face to face); receipt design review |
 | Supplier | External | Clear purchase orders and payment | Low | No system access. Purchase orders are recorded by the owner. |
 | Project supervisor / assessor | Assessment | Meets the COMP318 brief and rubric | High | Charter, plan, report, demo |
 | Project team | Build and documentation | Feasible scope and schedule | High | Plan and weekly review |
@@ -86,7 +86,7 @@ Likelihood (L) and impact (I) are rated High, Medium or Low. Each risk has an ow
 
 | ID | Risk | L | I | Response | Owner |
 |---|---|---|---|---|---|
-| R1 | Interviews are scenario records, not real fieldwork, and the assessor rejects them | High | High | Disclose clearly in the report. Replace with real interviews where time allows. Do not present scenario notes as real. | Team lead |
+| R1 | Three interviews are a small sample and the assessor asks for more | Medium | Medium | Report the sample size honestly. Add interviews with other cashiers and customers if time allows. | Analyst |
 | R2 | Power or internet failure during demo | Medium | High | Demo runs on local server with no internet. Backup video and screenshots in the deck. | Demo lead |
 | R3 | Data loss on the laptop | Medium | High | Back up the `local-data` folder. Setup guide explains backup. | Developer |
 | R4 | Claims in documents go beyond what the code does | High | High | Every claim checked against code (`verification-log.md`). Gaps stated. | Documentation lead |

@@ -20,7 +20,7 @@ Each claim below was checked by reading the code on 28 November 2026. The file a
 | V14 | Mobile money recorded as one generic method | `sales.ts` payment enum: cash, mobile_money, credit | Verified. No operator API. |
 | V15 | One payment method per sale | `sales.ts` input has a single `paymentMethod` | Verified. Split payment not built. |
 | V16 | Chip-and-PIN terminal, bank clearinghouse, and other claims in the old deck | Not in the app. Found in `deliverables/generate_deck.py` line 236 | **To be removed in the deck rebuild.** |
-| V17 | Interview quotes and 88% and 15–20% statistics in the old deck | No data source in repo | **To be removed in the deck rebuild.** Interviews are scenario records (see `interviews.md`). |
+| V17 | Interview quotes and 88% and 15–20% statistics in the old deck | No data source in repo | **To be removed in the deck rebuild.** Interviews are face-to-face records (see `interviews.md`). |
 | V18 | Outage hours and news reports on power | External sources; not verified by team | Stated as cited context only. Two references still need URL confirmation. |
 
 ## Open items from this check

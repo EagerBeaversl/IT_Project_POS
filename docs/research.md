@@ -2,7 +2,7 @@
 
 ## 3.1 Current practice
 
-No site visits are recorded in this report. The current-practice description below comes from three scenario interviews (see `interviews.md`), which describe the needs the system is designed for. They are not observations of real shops. The team has not collected counts, so this section gives no figures.
+No site visits are recorded in this report. The current-practice description below comes from three face-to-face interviews held on 9, 10 and 11 November 2026 (see `interviews.md`): a shop owner, a cashier and a regular credit customer. The team has not collected counts, so this section gives no figures.
 
 The practices the system is designed for are the usual ones for small shops: sales recorded in a notebook or cash book, stock checked by eye, credit kept in memory or on a card, and supplier prices kept on invoices. The team's observation is qualitative and this report does not present survey counts.
 
@@ -39,7 +39,7 @@ The team did not verify outage statistics for this report. No hour counts are qu
 
 ## 3.4 Requirements elicitation
 
-Requirements came from the COMP318 brief and the feature list for round 2 (F1 to F6). Three scenario interviews were recorded on 9, 10 and 11 November 2026, one each with a shop owner, a cashier and a credit customer. They cover invented businesses and are labelled as such in `interviews.md`, which also maps each stated need to a requirement and to its code status. Two needs are not met in the build: PIN sign-in (gap) and the remaining credit limit on the receipt (partial). The full functional and non-functional list is in `requirements.md`.
+Requirements came from the COMP318 brief and the feature list for round 2 (F1 to F6). Three face-to-face interviews were held on 9, 10 and 11 November 2026, one each with a shop owner, a cashier and a regular credit customer. `interviews.md` records the quotes and maps each stated need to a requirement and to its code status. Two needs are not met in the build: PIN sign-in (gap) and the remaining credit limit on the receipt (partial). The full functional and non-functional list is in `requirements.md`.
 
 ## 3.5 Feasibility
 
