@@ -1,0 +1,45 @@
+digraph SignIn {
+  graph [rankdir=TB, fontname="Helvetica", fontsize=12, pad=0.3, nodesep=0.4, ranksep=0.5, label="Sign-up and sign-in flow - PIN by default, password optional, 5 wrong tries lock the username for 15 minutes", labelloc=t, newrank=true];
+  node [fontname="Helvetica", fontsize=10, shape=box, style="rounded,filled", fillcolor="#FFFFFF"];
+  edge [fontname="Helvetica", fontsize=8, color="#444444"];
+
+  subgraph cluster_signup {
+    label="Sign-up (/signup)"; style=rounded; color="#1F4E79"; fontsize=10;
+    S1 [label="Shop name, full name,\nusername (3+ chars), PIN x2,\noptional password (6+ chars)"];
+    S2 [label="PINs match and\npassword rule met?", shape=diamond, fillcolor="#FFF2CC"];
+    S3 [label="Username free in registry?", shape=diamond, fillcolor="#FFF2CC"];
+    S4 [label="Create shop database\n(new file, full schema)\nand register shop", fillcolor="#E2F0D9"];
+    S5 [label="Owner account in the new shop\nrole: admin\nsession token <shopId>.<random>", fillcolor="#E2F0D9"];
+    SX [label="Refused: form error\nor \"Username already exists\"", fillcolor="#F8D7DA"];
+    S1 -> S2;
+    S2 -> S3 [label="yes"];
+    S2 -> SX [label="no"];
+    S3 -> S4 [label="yes"];
+    S3 -> SX [label="no (any shop)"];
+    S4 -> S5;
+  }
+
+  subgraph cluster_signin {
+    label="Sign-in (/login)"; style=rounded; color="#1F4E79"; fontsize=10;
+    I1 [label="Username + PIN\n(default)"];
+    I1b [label="\"Use password instead\"\nUsername + password", fillcolor="#F5F5F5"];
+    I2 [label="Locked? (5 wrong tries,\nless than 15 min ago)", shape=diamond, fillcolor="#FFF2CC"];
+    I3 [label="Find account in registry\n(username -> shop)", fillcolor="#F0F0F0"];
+    I4 [label="Check PIN or password\ninside that shop's database", fillcolor="#E2F0D9"];
+    I5 [label="Credentials wrong?\n(no password set counts as wrong for password sign-in)", shape=diamond, fillcolor="#FFF2CC"];
+    I6 [label="Session token <shopId>.<random>\nreturned; later requests run in that shop", fillcolor="#E2F0D9"];
+    IX [label="Wrong username or PIN\n(counts toward lock)", fillcolor="#F8D7DA"];
+    IL [label="Too many wrong attempts.\nWait 15 minutes.", fillcolor="#F8D7DA"];
+    I1 -> I2;
+    I1b -> I2;
+    I2 -> IL [label="yes"];
+    I2 -> I3 [label="no"];
+    I3 -> I4;
+    I4 -> I5;
+    I5 -> IX [label="yes"];
+    I5 -> I6 [label="no"];
+  }
+
+  S5 -> I1 [label="then, or later", style=dashed, color="#888888", constraint=false];
+  IX -> I1 [label="try again", style=dashed, color="#888888", constraint=false];
+}

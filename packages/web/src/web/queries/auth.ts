@@ -50,18 +50,13 @@ export function useSetStaffActive() {
   });
 }
 
-export function useSetupStatus() {
-  return useQuery(orpc.auth.setupStatus.queryOptions());
-}
-
-export function useSetupOwner() {
+export function useSignUp() {
   const qc = useQueryClient();
   return useMutation({
-    ...orpc.auth.setupOwner.mutationOptions(),
+    ...orpc.auth.signUp.mutationOptions(),
     onSuccess: (res) => {
       setToken(res.token);
       qc.setQueryData(orpc.auth.me.queryKey(), res.user);
-      qc.invalidateQueries({ queryKey: orpc.auth.setupStatus.queryKey() });
     },
   });
 }

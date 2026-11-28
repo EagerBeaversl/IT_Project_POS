@@ -1,0 +1,40 @@
+digraph Multishop {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=12, pad=0.3, nodesep=0.35, ranksep=0.9, label="Multi-shop architecture - one server, one database per shop, one username registry", labelloc=t, newrank=true];
+  node [fontname="Helvetica", fontsize=10];
+  edge [fontname="Helvetica", fontsize=8, color="#444444"];
+
+  subgraph cluster_clients {
+    label="Browsers (any number of shops)"; style=rounded; color="#999999"; fontsize=10;
+    Anyone [shape=box, style=filled, fillcolor="#F5F5F5", label="New shop owner\n(sign-up page)"];
+    OwnerA [shape=box, style=filled, fillcolor="#D6EEF7", label="Shop A owner / cashier\n(PIN sign-in)"];
+    OwnerB [shape=box, style=filled, fillcolor="#D6EEF7", label="Shop B owner / cashier\n(PIN or password)"];
+  }
+
+  subgraph cluster_server {
+    label="FreetownPOS server (Bun + Hono + oRPC)"; style=rounded; color="#1F4E79"; fontsize=10;
+    Gate [shape=box, style=filled, fillcolor="#FFF2CC", label="/api/rpc middleware\nshop id = token prefix\nruns request in shop scope"];
+    Auth [shape=box, style=filled, fillcolor="#FFF2CC", label="auth routes\nsignUp, login, staff"];
+    Biz [shape=box, style=filled, fillcolor="#FFF2CC", label="sales, stock, cash-up,\nreports (unchanged)"];
+  }
+
+  subgraph cluster_storage {
+    label="Storage (SQLite files on the server)"; style=rounded; color="#1F4E79"; fontsize=10;
+    Registry [shape=cylinder, style=filled, fillcolor="#F0F0F0", label="Registry DB\nshops: id, name, db file\naccounts: username (unique), shop id, user id"];
+    ShopA [shape=cylinder, style=filled, fillcolor="#E2F0D9", label="shops/shop_a.db\nfull schema: users, sales,\nstock, settings, audit"];
+    ShopB [shape=cylinder, style=filled, fillcolor="#E2F0D9", label="shops/shop_b.db\nfull schema: users, sales,\nstock, settings, audit"];
+  }
+
+  Anyone -> Auth [label="1. sign up: shop name,\nname, username, PIN,\noptional password"];
+  OwnerA -> Gate [label="requests with\nBearer <shopId>.<token>"];
+  OwnerB -> Gate [label="requests with\nBearer <shopId>.<token>"];
+  Gate -> Biz [label="scoped to one shop"];
+  Gate -> Auth [label="sign-in / sign-up"];
+
+  Auth -> Registry [label="claim username\n(global, once)", color="#1F4E79"];
+  Auth -> ShopA [label="create shop DB on sign-up\nor check sign-in in account's shop", style=dashed];
+  Auth -> ShopB [label="create shop DB on sign-up\nor check sign-in in account's shop", style=dashed];
+  Biz -> ShopA [label="read / write (shop A requests)"];
+  Biz -> ShopB [label="read / write (shop B requests)"];
+  Gate -> Registry [label="which file holds this shop?", style=dashed];
+  ShopA -> Biz [style=invis];
+}

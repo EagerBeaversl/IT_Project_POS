@@ -1,16 +1,17 @@
 import { ORPCError } from "@orpc/server";
 import { eq } from "drizzle-orm";
 import { base } from "../__core/app";
-import { db } from "../database";
+import { db, inAnyShop } from "../database/tenant";
 import * as schema from "../database/schema";
 
 export type SessionUser = typeof schema.users.$inferSelect;
 
-/** Reads "Authorization: Bearer <token>" and loads the matching active user. */
+/** Reads "Authorization: Bearer <token>" and loads the matching active user from the request's shop. */
 export async function userFromHeaders(headers: Headers): Promise<SessionUser | null> {
   const header = headers.get("authorization") ?? "";
   const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
-  if (!token) return null;
+  // No shop in scope means the token is missing, malformed, or from before multi-shop sign-in.
+  if (!token || !inAnyShop()) return null;
   const rows = await db
     .select({ user: schema.users })
     .from(schema.sessions)

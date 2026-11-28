@@ -9,7 +9,7 @@ const features = [
   { title: "Close the till", problem: "The cash in the drawer may not match the day’s sales.", solution: "Record till expenses, count cash and check the difference.", Icon: ClipboardList },
 ];
 const steps = [
-  ["Set up the shop", "Create the owner account on a new install. Add your business details in Settings and create individual staff accounts."],
+  ["Set up the shop", "Create a shop account (it becomes the owner account with its own database). Add your business details in Settings and create individual staff accounts."],
   ["Add your products", "Enter prices, opening quantities and barcodes. On a local training install, load the fictional practice shop instead."],
   ["Make your first sale", "Search or scan, add items to the cart, choose payment and save. Check the receipt and the updated stock balance."],
 ];

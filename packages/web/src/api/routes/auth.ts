@@ -4,11 +4,12 @@ import { and, count, eq, getTableName, ne, sql } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
 import { ORPCError } from "@orpc/server";
 import { base } from "../__core/app";
-import { db } from "../database";
+import { currentShopId, db, claimUsername, createShop, findAccount, inShop, releaseUsername, removeShop } from "../database/tenant";
 import * as schema from "../database/schema";
 import { adminOnly, userFromHeaders } from "../middleware/auth";
 import { newId } from "../util/ids";
 import { audit } from "../util/audit";
+import { SETTINGS_ID } from "../util/shop";
 
 const publicUser = (u: typeof schema.users.$inferSelect) => ({
   id: u.id,
@@ -38,6 +39,21 @@ const MAX_FAILED_LOGINS = 5;
 const LOCK_MS = 15 * 60 * 1000;
 const failedLogins = new Map<string, { fails: number; lockedUntil: number }>();
 
+type LoginInput = { pin?: string; password?: string };
+
+/** Checks the PIN or password inside the account's shop and opens a session there. */
+async function checkCredentials(shopId: string, username: string, input: LoginInput) {
+  const [user] = await db.select().from(schema.users).where(eq(schema.users.username, username));
+  if (!user?.active) return null;
+  const ok = input.pin
+    ? Boolean(user.pinHash) && (await verifyPassword(input.pin, user.pinHash as string))
+    : await verifyPassword(input.password ?? "", user.passwordHash);
+  if (!ok) return null;
+  const token = `${shopId}.${randomBytes(32).toString("hex")}`;
+  await db.insert(schema.sessions).values({ token, userId: user.id, createdAt: Date.now() });
+  return { token, user: publicUser(user) };
+}
+
 export const auth = {
   /** Signs in with username and PIN (the normal sign-in) or, when a password is sent instead, with the password. */
   login: base
@@ -56,22 +72,15 @@ export const auth = {
       if (state && state.lockedUntil > Date.now()) {
         throw new ORPCError("TOO_MANY_REQUESTS", { message: "Too many wrong attempts. Wait 15 minutes and try again." });
       }
-      const [user] = await db.select().from(schema.users).where(eq(schema.users.username, key));
-      let ok = false;
-      if (user?.active) {
-        ok = input.pin
-          ? Boolean(user.pinHash) && (await verifyPassword(input.pin, user.pinHash as string))
-          : await verifyPassword(input.password ?? "", user.passwordHash);
-      }
-      if (!user || !ok) {
+      const account = await findAccount(key);
+      const session = account ? await inShop(account.shopId, () => checkCredentials(account.shopId, key, input)) : null;
+      if (!session) {
         const fails = (state?.fails ?? 0) + 1;
         failedLogins.set(key, fails >= MAX_FAILED_LOGINS ? { fails: 0, lockedUntil: Date.now() + LOCK_MS } : { fails, lockedUntil: 0 });
         throw new ORPCError("UNAUTHORIZED", { message: "Wrong username or PIN" });
       }
       failedLogins.delete(key);
-      const token = randomBytes(32).toString("hex");
-      await db.insert(schema.sessions).values({ token, userId: user.id, createdAt: Date.now() });
-      return { token, user: publicUser(user) };
+      return session;
     }),
 
   logout: base.handler(async ({ context }) => {
@@ -86,43 +95,49 @@ export const auth = {
     return user ? publicUser(user) : null;
   }),
 
-  /** True until the first owner account exists. Public, so the app can show the setup screen. */
-  setupStatus: base.handler(async () => {
-    const [row] = await db.select({ n: count() }).from(schema.users);
-    return { needsSetup: row.n === 0 };
-  }),
-
-  /** Creates the first owner account and signs it in. Refused once any account exists. */
-  setupOwner: base
+  /** Opens a new shop with its own database and makes the signer its owner. Anyone can sign up. */
+  signUp: base
     .input(
       z.object({
-        fullName: z.string().trim().min(2),
-        username: z.string().trim().min(3).max(32),
+        shopName: z.string().trim().min(2).max(80),
+        fullName: z.string().trim().min(2).max(100),
+        username: z.string().trim().min(3).max(32).regex(/^\S+$/, "Username cannot contain spaces"),
         pin: PIN_RULE,
+        password: z.string().min(6).max(128).optional(),
       }),
     )
     .handler(async ({ input }) => {
-      const [{ n }] = await db.select({ n: count() }).from(schema.users);
-      if (n > 0) throw new ORPCError("CONFLICT", { message: "Setup is already complete. Sign in instead." });
       const username = input.username.toLowerCase();
-      const [row] = await db
-        .insert(schema.users)
-        .values({
-          id: newId(),
-          username,
-          fullName: input.fullName,
-          role: "admin",
-          // No default password: the owner signs in with the PIN chosen here. A random, unknown
-          // password hash is stored until the owner sets one on the Staff page.
-          passwordHash: await hashPassword(randomBytes(32).toString("hex")),
-          pinHash: await hashPassword(input.pin),
-          active: true,
-          createdAt: Date.now(),
-        })
-        .returning();
-      const token = randomBytes(32).toString("hex");
-      await db.insert(schema.sessions).values({ token, userId: row.id, createdAt: Date.now() });
-      return { token, user: publicUser(row) };
+      const shopId = `shop_${randomBytes(8).toString("hex")}`;
+      const userId = newId();
+      await claimUsername(username, shopId, userId);
+      try {
+        await createShop(shopId, input.shopName.trim());
+        return await inShop(shopId, async () => {
+          await db.insert(schema.settings).values({ id: SETTINGS_ID, shopName: input.shopName.trim(), updatedAt: Date.now() });
+          const [row] = await db
+            .insert(schema.users)
+            .values({
+              id: userId,
+              username,
+              fullName: input.fullName.trim(),
+              role: "admin",
+              // Without a password the owner signs in with the PIN only; a random hash is stored so password sign-in cannot succeed.
+              passwordHash: await hashPassword(input.password ?? randomBytes(32).toString("hex")),
+              pinHash: await hashPassword(input.pin),
+              active: true,
+              createdAt: Date.now(),
+            })
+            .returning();
+          const token = `${shopId}.${randomBytes(32).toString("hex")}`;
+          await db.insert(schema.sessions).values({ token, userId: row.id, createdAt: Date.now() });
+          return { token, user: publicUser(row) };
+        });
+      } catch (err) {
+        await releaseUsername(username);
+        await removeShop(shopId);
+        throw err;
+      }
     }),
 
   listUsers: adminOnly.handler(async () => {
@@ -144,19 +159,27 @@ export const auth = {
       const username = input.username.trim().toLowerCase();
       const [existing] = await db.select().from(schema.users).where(eq(schema.users.username, username));
       if (existing) throw new ORPCError("CONFLICT", { message: "Username already exists" });
-      const [row] = await db
-        .insert(schema.users)
-        .values({
-          id: newId(),
-          username,
-          fullName: input.fullName.trim(),
-          role: input.role,
-          passwordHash: await hashPassword(input.password ?? randomBytes(32).toString("hex")),
-          pinHash: await hashPassword(input.pin),
-          active: true,
-          createdAt: Date.now(),
-        })
-        .returning();
+      const id = newId();
+      await claimUsername(username, currentShopId(), id);
+      let row: typeof schema.users.$inferSelect | undefined;
+      try {
+        [row] = await db
+          .insert(schema.users)
+          .values({
+            id,
+            username,
+            fullName: input.fullName.trim(),
+            role: input.role,
+            passwordHash: await hashPassword(input.password ?? randomBytes(32).toString("hex")),
+            pinHash: await hashPassword(input.pin),
+            active: true,
+            createdAt: Date.now(),
+          })
+          .returning();
+      } catch (err) {
+        await releaseUsername(username);
+        throw err;
+      }
       await audit(context.user, "staff", "create", `Added ${row.role} ${row.fullName} (${row.username})`);
       return publicUser(row);
     }),
@@ -174,17 +197,27 @@ export const auth = {
     }
     const passwordHash = password ? await hashPassword(password) : undefined;
     const pinHash = pin ? await hashPassword(pin) : undefined;
-    return db.transaction(async (tx) => {
-      await ensureAdmin(tx, context.user.id);
-      const [duplicate] = await tx.select({ id: schema.users.id }).from(schema.users)
-        .where(and(eq(schema.users.username, username), ne(schema.users.id, id)));
-      if (duplicate) throw new ORPCError("CONFLICT", { message: "Username already exists" });
-      const [row] = await tx.update(schema.users).set({ username, fullName, role, passwordHash, pinHash }).where(eq(schema.users.id, id)).returning();
-      if (!row) throw new ORPCError("NOT_FOUND", { message: "Staff account not found" });
-      if (id !== context.user.id) await tx.delete(schema.sessions).where(eq(schema.sessions.userId, id));
-      await audit(context.user, "staff", "update", `Updated ${fullName} (${username}) — ${role}${password ? "; password reset" : ""}${pin ? "; PIN changed" : ""}`, tx);
-      return publicUser(row);
-    });
+    const [before] = await db.select({ username: schema.users.username }).from(schema.users).where(eq(schema.users.id, id));
+    const renaming = Boolean(before) && before.username !== username;
+    if (renaming) await claimUsername(username, currentShopId(), id);
+    try {
+      const result = await db.transaction(async (tx) => {
+        await ensureAdmin(tx, context.user.id);
+        const [duplicate] = await tx.select({ id: schema.users.id }).from(schema.users)
+          .where(and(eq(schema.users.username, username), ne(schema.users.id, id)));
+        if (duplicate) throw new ORPCError("CONFLICT", { message: "Username already exists" });
+        const [row] = await tx.update(schema.users).set({ username, fullName, role, passwordHash, pinHash }).where(eq(schema.users.id, id)).returning();
+        if (!row) throw new ORPCError("NOT_FOUND", { message: "Staff account not found" });
+        if (id !== context.user.id) await tx.delete(schema.sessions).where(eq(schema.sessions.userId, id));
+        await audit(context.user, "staff", "update", `Updated ${fullName} (${username}) — ${role}${password ? "; password reset" : ""}${pin ? "; PIN changed" : ""}`, tx);
+        return publicUser(row);
+      });
+      if (renaming) await releaseUsername(before.username);
+      return result;
+    } catch (err) {
+      if (renaming) await releaseUsername(username);
+      throw err;
+    }
   }),
 
   setUserActive: adminOnly.input(z.object({ id: z.string(), active: z.boolean() })).handler(async ({ input, context }) => {
@@ -211,6 +244,9 @@ export const auth = {
       await tx.delete(schema.sessions).where(eq(schema.sessions.userId, input.id));
       await tx.delete(schema.users).where(eq(schema.users.id, input.id));
       await audit(context.user, "staff", "delete", `Deleted unused account ${row.fullName} (${row.username})`, tx);
+      return { ok: true, username: row.username };
+    }).then(async (res) => {
+      await releaseUsername(res.username);
       return { ok: true };
     });
   }),

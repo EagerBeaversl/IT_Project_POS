@@ -1,4 +1,6 @@
 import type { RouterClient } from "@orpc/server";
+import { Hono } from "hono";
+import { inShop, shopExists, shopIdFromToken } from "./database/tenant";
 import { createApp } from "./__core/app";
 import { ping } from "./routes/ping";
 import { auth } from "./routes/auth";
@@ -46,4 +48,15 @@ export type AppRouterClient = RouterClient<AppRouter>;
 const app = createApp(router);
 app.get("/api/product-photos/:key", (c) => productPhotoResponse(c.req.param("key")));
 
-export default app;
+// Every RPC call runs inside its shop: the shop id is the prefix of the session token.
+const outer = new Hono();
+outer.use("/api/rpc/*", async (c, next) => {
+  const header = c.req.header("authorization") ?? "";
+  const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
+  const shopId = shopIdFromToken(token);
+  if (shopId && (await shopExists(shopId))) return inShop(shopId, () => next());
+  return next();
+});
+outer.route("/", app);
+
+export default outer;
