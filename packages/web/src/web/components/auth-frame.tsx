@@ -14,8 +14,8 @@ export const buttonClass =
 
 export function AuthFrame({ children }: { children: React.ReactNode }) {
   return (
-    <div className="grid min-h-screen grid-cols-1 bg-[#05070B] text-[#F3F5F9] lg:grid-cols-[1.2fr_1fr]">
-      <aside className="flex flex-col justify-between gap-10 p-8 lg:p-12">
+    <div className="grid min-h-screen grid-cols-1 bg-black text-[#F3F5F9] lg:grid-cols-[1.2fr_1fr]">
+      <aside className="flex flex-col justify-between gap-10 bg-black p-8 lg:p-12">
         <div className="flex items-center justify-between">
           <span className="text-[13px] font-bold uppercase tracking-[0.32em] text-[#c6f432]">FreetownPOS</span>
           <Link to="/" className="text-[12px] text-[#9AA3AF] underline underline-offset-4 hover:text-[#F3F5F9]">About</Link>
