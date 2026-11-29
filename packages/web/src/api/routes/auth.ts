@@ -4,7 +4,7 @@ import { and, count, eq, getTableName, ne, sql } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
 import { ORPCError } from "@orpc/server";
 import { base } from "../__core/app";
-import { currentShopId, db, claimUsername, createShop, findAccount, inShop, releaseUsername, removeShop } from "../database/tenant";
+import { currentShopId, db, claimUsername, clearLoginFailures, createShop, findAccount, inShop, loginLockRemaining, recordFailedLogin, releaseUsername, removeShop } from "../database/tenant";
 import * as schema from "../database/schema";
 import { adminOnly, userFromHeaders } from "../middleware/auth";
 import { newId } from "../util/ids";
@@ -33,11 +33,6 @@ async function ensureAdmin(tx: Tx, actorId: string) {
 }
 
 const PIN_RULE = z.string().regex(/^\d{4}$/, "PIN must be exactly 4 digits");
-
-// A 4-digit PIN has only 10,000 values, so wrong attempts are throttled per username.
-const MAX_FAILED_LOGINS = 5;
-const LOCK_MS = 15 * 60 * 1000;
-const failedLogins = new Map<string, { fails: number; lockedUntil: number }>();
 
 type LoginInput = { pin?: string; password?: string };
 
@@ -68,18 +63,19 @@ export const auth = {
     )
     .handler(async ({ input }) => {
       const key = input.username.trim().toLowerCase();
-      const state = failedLogins.get(key);
-      if (state && state.lockedUntil > Date.now()) {
+      if (await loginLockRemaining(key) > 0) {
         throw new ORPCError("TOO_MANY_REQUESTS", { message: "Too many wrong attempts. Wait 15 minutes and try again." });
       }
       const account = await findAccount(key);
       const session = account ? await inShop(account.shopId, () => checkCredentials(account.shopId, key, input)) : null;
       if (!session) {
-        const fails = (state?.fails ?? 0) + 1;
-        failedLogins.set(key, fails >= MAX_FAILED_LOGINS ? { fails: 0, lockedUntil: Date.now() + LOCK_MS } : { fails, lockedUntil: 0 });
+        const remaining = await recordFailedLogin(key);
+        if (remaining > 0) {
+          throw new ORPCError("TOO_MANY_REQUESTS", { message: "Too many wrong attempts. Wait 15 minutes and try again." });
+        }
         throw new ORPCError("UNAUTHORIZED", { message: "Wrong username or PIN" });
       }
-      failedLogins.delete(key);
+      await clearLoginFailures(key);
       return session;
     }),
 
